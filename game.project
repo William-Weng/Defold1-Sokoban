@@ -12,12 +12,19 @@ height = 600
 input_method = HiddenInputField
 
 [project]
-title = Defold Sokoban
+title = 倉庫番
 custom_resources = /assets/levels.txt
+version = 0.1.0
+minimum_log_level = 1
+dependencies = 
 
 [input]
 game_binding = /input/game.input_bindingc
 
 [sprite]
 max_count = 512
+
+[osx]
+bundle_identifier = idv.williwm.defold1-sokoban
+bundle_version = 0.1.0
 
