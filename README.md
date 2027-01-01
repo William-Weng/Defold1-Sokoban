@@ -2,6 +2,8 @@
 
 使用 **Defold 1.13+** 與 **Lua** 開發的經典推箱子（Sokoban）益智遊戲。本專案為 [Godot4-Sokoban](https://github.com/William-Weng/Godot4-Sokoban) 的跨引擎移植與並列實作版本，展示在輕量級 2D 引擎下的純資料驅動網格邏輯與極致打包體積。
 
+https://github.com/user-attachments/assets/ec33739c-3497-4f8e-b920-f098eaf4f4ad
+
 ## 🔗 跨引擎對照專案
 * **Godot 4 版本**：[William-Weng/Godot4-Sokoban](https://github.com/William-Weng/Godot4-Sokoban)
 
