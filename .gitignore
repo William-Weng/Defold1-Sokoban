@@ -1,0 +1,33 @@
+
+# Defold 建置與快取目錄
+/.internal/
+/build/
+
+# Defold 編輯器本機使用者設定
+/.editor_settings
+*.user
+
+# 匯出與打包產物
+/bundle/
+*.apk
+*.aab
+*.ipa
+*.exe
+*.app
+*.dmg
+*.wasm
+*.zip
+
+# 作業系統產生的隱藏檔
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 常見文字編輯器與 IDE 設定檔
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+/.internal
+/build

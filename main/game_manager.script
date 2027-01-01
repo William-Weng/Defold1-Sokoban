@@ -1,0 +1,266 @@
+local state = require("modules.game_state")
+
+local TILE_SIZE = 64
+local SWIPE_MIN_DIST = 45
+
+local function key(x, y) return x .. "," .. y end
+
+local function grid_to_pos(self, gx, gy, z)
+	local wx = self.offset_x + (gx - 1) * TILE_SIZE
+	local wy = self.offset_y - (gy - 1) * TILE_SIZE
+	return vmath.vector3(wx, wy, z or 0)
+end
+
+function init(self)
+	msg.post(".", "acquire_input_focus")
+	self.walls = {}
+	self.spots = {}
+	self.boxes = {}
+	self.spawned_ids = {}
+	self.history = {}
+	self.steps = 0
+	self.is_moving = false
+	self.is_won = false
+	self.can_advance = false
+	self.walk_toggle = false
+	build_level(self)
+end
+
+function build_level(self)
+	for _, id in ipairs(self.spawned_ids) do
+		go.delete(id)
+	end
+	self.spawned_ids = {}
+	self.walls, self.spots, self.boxes, self.history = {}, {}, {}, {}
+	self.steps, self.is_moving, self.is_won, self.can_advance = 0, false, false, false
+
+	local grid = state.levels[state.current_level]
+	if not grid then return end
+
+	local rows = #grid
+	local max_cols = 0
+	for y = 1, rows do max_cols = math.max(max_cols, #grid[y]) end
+
+	self.offset_x = 400 - ((max_cols - 1) * TILE_SIZE) * 0.5
+	self.offset_y = 285 + ((rows - 1) * TILE_SIZE) * 0.5
+
+	for y = 1, rows do
+		local line = grid[y]
+		for x = 1, #line do
+			local ch = line:sub(x, x)
+			local k = key(x, y)
+
+			if ch == "#" then
+				self.walls[k] = true
+				table.insert(self.spawned_ids, factory.create("#wall_factory", grid_to_pos(self, x, y, 0.0)))
+			elseif ch == "@" then
+				spawn_player(self, x, y)
+			elseif ch == "$" then
+				spawn_box(self, x, y)
+			elseif ch == "." then
+				self.spots[k] = true
+				table.insert(self.spawned_ids, factory.create("#spot_factory", grid_to_pos(self, x, y, 0.1)))
+			elseif ch == "*" then
+				self.spots[k] = true
+				table.insert(self.spawned_ids, factory.create("#spot_factory", grid_to_pos(self, x, y, 0.1)))
+				spawn_box(self, x, y)
+			elseif ch == "+" then
+				self.spots[k] = true
+				table.insert(self.spawned_ids, factory.create("#spot_factory", grid_to_pos(self, x, y, 0.1)))
+				spawn_player(self, x, y)
+			end
+		end
+	end
+
+	fill_interior_floors(self, grid, self.player_x, self.player_y)
+	msg.post("#hud", "hide_win")
+	update_hud(self)
+end
+
+function spawn_player(self, x, y)
+	self.player_x, self.player_y = x, y
+	self.player_id = factory.create("#player_factory", grid_to_pos(self, x, y, 0.3))
+	table.insert(self.spawned_ids, self.player_id)
+end
+
+function spawn_box(self, x, y)
+	local id = factory.create("#box_factory", grid_to_pos(self, x, y, 0.2))
+	table.insert(self.spawned_ids, id)
+	self.boxes[key(x, y)] = { id = id, x = x, y = y }
+	refresh_box_tint(self, x, y, id)
+end
+
+function refresh_box_tint(self, x, y, box_id)
+	local sprite_url = msg.url(nil, box_id, "sprite")
+	if self.spots[key(x, y)] then
+		go.set(sprite_url, "tint", vmath.vector4(0.55, 1.0, 0.55, 1.0))
+	else
+		go.set(sprite_url, "tint", vmath.vector4(1.0, 1.0, 1.0, 1.0))
+	end
+end
+
+function fill_interior_floors(self, grid, sx, sy)
+	local visited = { [key(sx, sy)] = true }
+	local queue = { { x = sx, y = sy } }
+	local dirs = { {0, -1}, {0, 1}, {-1, 0}, {1, 0} }
+
+	while #queue > 0 do
+		local curr = table.remove(queue, 1)
+		table.insert(self.spawned_ids, factory.create("#floor_factory", grid_to_pos(self, curr.x, curr.y, -0.2)))
+
+		for _, d in ipairs(dirs) do
+			local nx, ny = curr.x + d[1], curr.y + d[2]
+			local nk = key(nx, ny)
+			if not visited[nk] and ny >= 1 and ny <= #grid and nx >= 1 and nx <= #grid[ny] then
+				if grid[ny]:sub(nx, nx) ~= "#" then
+					visited[nk] = true
+					table.insert(queue, { x = nx, y = ny })
+				end
+			end
+		end
+	end
+end
+
+local function try_move(self, dx, dy)
+	if self.is_moving or self.is_won then return end
+
+	local dir_name = (dy == -1 and "up") or (dy == 1 and "down") or (dx == -1 and "left") or "right"
+	self.walk_toggle = not self.walk_toggle
+	local anim = hash("walk_" .. dir_name .. (self.walk_toggle and "_1" or "_2"))
+	sprite.play_flipbook(msg.url(nil, self.player_id, "sprite"), anim)
+
+	local tx, ty = self.player_x + dx, self.player_y + dy
+	local tk = key(tx, ty)
+
+	if self.walls[tk] then return end
+
+	local box = self.boxes[tk]
+	if box then
+		local bnx, bny = tx + dx, ty + dy
+		local bnk = key(bnx, bny)
+		if self.walls[bnk] or self.boxes[bnk] then return end
+
+		save_snapshot(self)
+		self.boxes[tk] = nil
+		box.x, box.y = bnx, bny
+		self.boxes[bnk] = box
+
+		self.is_moving = true
+		go.animate(box.id, "position", go.PLAYBACK_ONCE_FORWARD, grid_to_pos(self, bnx, bny, 0.2), go.EASING_OUTSINE, 0.12, 0, function()
+			refresh_box_tint(self, bnx, bny, box.id)
+		end)
+		animate_player_step(self, tx, ty, dir_name, true)
+	else
+		save_snapshot(self)
+		self.is_moving = true
+		animate_player_step(self, tx, ty, dir_name, false)
+	end
+end
+
+function animate_player_step(self, nx, ny, dir_name, is_push)
+	local sfx_url = is_push and "#push_sound" or "#step_sound"
+	local pitch = 0.95 + math.random() * 0.1
+	sound.play(sfx_url, { speed = pitch })
+
+	go.animate(self.player_id, "position", go.PLAYBACK_ONCE_FORWARD, grid_to_pos(self, nx, ny, 0.3), go.EASING_OUTSINE, 0.12, 0, function()
+		self.player_x, self.player_y = nx, ny
+		sprite.play_flipbook(msg.url(nil, self.player_id, "sprite"), hash("idle_" .. dir_name))
+		self.steps = self.steps + 1
+		self.is_moving = false
+		update_hud(self)
+		check_win(self)
+	end)
+end
+
+function save_snapshot(self)
+	local box_copy = {}
+	for k, b in pairs(self.boxes) do
+		box_copy[k] = { id = b.id, x = b.x, y = b.y }
+	end
+	table.insert(self.history, { px = self.player_x, py = self.player_y, boxes = box_copy })
+end
+
+function undo_move(self)
+	if self.is_moving or self.is_won or #self.history == 0 then return end
+	local snap = table.remove(self.history)
+	self.player_x, self.player_y = snap.px, snap.py
+	go.set_position(grid_to_pos(self, self.player_x, self.player_y, 0.3), self.player_id)
+
+	self.boxes = snap.boxes
+	for _, b in pairs(self.boxes) do
+		go.set_position(grid_to_pos(self, b.x, b.y, 0.2), b.id)
+		refresh_box_tint(self, b.x, b.y, b.id)
+	end
+	self.steps = math.max(0, self.steps - 1)
+	update_hud(self)
+end
+
+function check_win(self)
+	for k, _ in pairs(self.boxes) do
+		if not self.spots[k] then return end
+	end
+
+	self.is_won = true
+	self.can_advance = false
+	local is_new = state.record_win(self.steps)
+	local is_last = state.is_last_level()
+	update_hud(self)
+
+	msg.post("main:/controller#script", is_last and "play_all_clear" or "play_stage_win")
+	msg.post("#hud", "show_win", { steps = self.steps, is_new = is_new, is_last = is_last, ready = false })
+end
+
+function update_hud(self)
+	msg.post("#hud", "update_stats", {
+		level = state.current_level,
+		total = #state.levels,
+		steps = self.steps,
+		best = state.get_best(state.current_level)
+	})
+end
+
+function on_message(self, message_id, message, sender)
+	if message_id == hash("ui_undo") then
+		undo_move(self)
+	elseif message_id == hash("ui_restart") then
+		if not self.is_won then build_level(self) end
+	elseif message_id == hash("win_sound_finished") then
+		msg.post("#hud", "enable_advance_hint", { is_last = state.is_last_level() })
+		self.can_advance = true
+	end
+end
+
+function on_input(self, action_id, action)
+	if self.can_advance and action.pressed then
+		self.can_advance = false
+		msg.post("main:/controller#script", "resume_normal_bgm")
+		state.current_level = (state.current_level % #state.levels) + 1
+		build_level(self)
+		return
+	end
+
+	if self.is_won then return end
+
+	if action_id == hash("up") and action.pressed then try_move(self, 0, -1)
+	elseif action_id == hash("down") and action.pressed then try_move(self, 0, 1)
+	elseif action_id == hash("left") and action.pressed then try_move(self, -1, 0)
+	elseif action_id == hash("right") and action.pressed then try_move(self, 1, 0)
+	elseif action_id == hash("undo") and action.pressed then undo_move(self)
+	elseif action_id == hash("restart") and action.pressed then build_level(self)
+	elseif action_id == hash("touch") then
+		if action.pressed then
+			self.swipe_start = vmath.vector3(action.x, action.y, 0)
+		elseif action.released and self.swipe_start then
+			local dx = action.x - self.swipe_start.x
+			local dy = action.y - self.swipe_start.y
+			self.swipe_start = nil
+			if math.abs(dx) >= SWIPE_MIN_DIST or math.abs(dy) >= SWIPE_MIN_DIST then
+				if math.abs(dx) > math.abs(dy) then
+					try_move(self, dx > 0 and 1 or -1, 0)
+				else
+					try_move(self, 0, dy > 0 and -1 or 1)
+				end
+			end
+		end
+	end
+end

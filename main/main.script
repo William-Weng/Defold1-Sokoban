@@ -1,0 +1,84 @@
+local state = require("modules.game_state")
+
+local function play_all_clear_loop(self)
+	if not self.is_all_clear_looping then return end
+	sound.play("#all_clear_sound", nil, function(self)
+		if self.is_all_clear_looping then
+			play_all_clear_loop(self)
+		end
+	end)
+end
+
+function init(self)
+	msg.post(".", "acquire_input_focus")
+	state.init()
+	self.bgm_started = false
+	self.is_all_clear_looping = false
+	self.current_proxy = "#title_proxy"
+	msg.post(self.current_proxy, "load")
+end
+
+function on_message(self, message_id, message, sender)
+	if message_id == hash("proxy_loaded") then
+		msg.post(sender, "init")
+		msg.post(sender, "enable")
+
+	elseif message_id == hash("switch_to_game") then
+		state.current_level = 1
+		self.is_all_clear_looping = false
+		sound.stop("#ending_sound")
+		sound.stop("#all_clear_sound")
+		msg.post(self.current_proxy, "unload")
+		self.current_proxy = "#game_proxy"
+		msg.post(self.current_proxy, "load")
+
+		if not self.bgm_started then
+			sound.play("#bgm_sound")
+			self.bgm_started = true
+		else
+			sound.pause("#bgm_sound", false)
+		end
+
+	elseif message_id == hash("switch_to_title") then
+		self.is_all_clear_looping = false
+		sound.stop("#ending_sound")
+		sound.stop("#all_clear_sound")
+		sound.stop("#win_sound")
+		if self.bgm_started then
+			sound.pause("#bgm_sound", false)
+		end
+		msg.post(self.current_proxy, "unload")
+		self.current_proxy = "#title_proxy"
+		msg.post(self.current_proxy, "load")
+
+	elseif message_id == hash("play_stage_win") then
+		sound.pause("#bgm_sound", true)
+		sound.play("#win_sound", nil, function(self)
+			sound.pause("#bgm_sound", false)
+			msg.post("game:/game_manager#script", "win_sound_finished", { is_last = false })
+		end)
+
+		-- 最後一關全破：停止一般 BGM -> 完整播放長版片尾曲 ending.ogg -> 播完才解鎖按鍵並接續循環
+	elseif message_id == hash("play_all_clear") then
+		sound.stop("#bgm_sound")
+		self.bgm_started = false
+		self.is_all_clear_looping = true
+		sound.play("#ending_sound", nil, function(self)
+			if self.is_all_clear_looping then
+				msg.post("game:/game_manager#script", "win_sound_finished", { is_last = true })
+				play_all_clear_loop(self)
+			end
+		end)
+
+	elseif message_id == hash("resume_normal_bgm") then
+		self.is_all_clear_looping = false
+		sound.stop("#ending_sound")
+		sound.stop("#all_clear_sound")
+		if not self.bgm_started then
+			sound.play("#bgm_sound")
+			self.bgm_started = true
+		else
+			sound.pause("#bgm_sound", false)
+		end
+	end
+end

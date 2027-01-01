@@ -1,0 +1,87 @@
+images {
+  image: "/assets/sprites/wall.png"
+}
+images {
+  image: "/assets/sprites/floor.png"
+}
+images {
+  image: "/assets/sprites/spot.png"
+}
+images {
+  image: "/assets/sprites/box.png"
+}
+animations {
+  id: "idle_down"
+  images { image: "/assets/sprites/player_05.png" }
+  playback: PLAYBACK_NONE
+  fps: 10
+}
+animations {
+  id: "walk_down_1"
+  images { image: "/assets/sprites/player_06.png" }
+  playback: PLAYBACK_NONE
+  fps: 10
+}
+animations {
+  id: "walk_down_2"
+  images { image: "/assets/sprites/player_07.png" }
+  playback: PLAYBACK_NONE
+  fps: 10
+}
+animations {
+  id: "idle_up"
+  images { image: "/assets/sprites/player_08.png" }
+  playback: PLAYBACK_NONE
+  fps: 10
+}
+animations {
+  id: "walk_up_1"
+  images { image: "/assets/sprites/player_09.png" }
+  playback: PLAYBACK_NONE
+  fps: 10
+}
+animations {
+  id: "walk_up_2"
+  images { image: "/assets/sprites/player_10.png" }
+  playback: PLAYBACK_NONE
+  fps: 10
+}
+animations {
+  id: "idle_right"
+  images { image: "/assets/sprites/player_17.png" }
+  playback: PLAYBACK_NONE
+  fps: 10
+}
+animations {
+  id: "walk_right_1"
+  images { image: "/assets/sprites/player_18.png" }
+  playback: PLAYBACK_NONE
+  fps: 10
+}
+animations {
+  id: "walk_right_2"
+  images { image: "/assets/sprites/player_19.png" }
+  playback: PLAYBACK_NONE
+  fps: 10
+}
+animations {
+  id: "idle_left"
+  images { image: "/assets/sprites/player_20.png" }
+  playback: PLAYBACK_NONE
+  fps: 10
+}
+animations {
+  id: "walk_left_1"
+  images { image: "/assets/sprites/player_21.png" }
+  playback: PLAYBACK_NONE
+  fps: 10
+}
+animations {
+  id: "walk_left_2"
+  images { image: "/assets/sprites/player_22.png" }
+  playback: PLAYBACK_NONE
+  fps: 10
+}
+margin: 0
+extrude_borders: 2
+inner_padding: 0

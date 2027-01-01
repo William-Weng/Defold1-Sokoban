@@ -1,0 +1,50 @@
+function init(self)
+	msg.post(".", "acquire_input_focus")
+	gui.set_enabled(gui.get_node("win_text"), false)
+end
+
+function on_message(self, message_id, message, sender)
+	if message_id == hash("update_stats") then
+		local best_str = message.best == -1 and "--" or tostring(message.best)
+		local txt = string.format("關卡 %d/%d | 步數：%d（最佳：%s）", message.level, message.total, message.steps, best_str)
+		gui.set_text(gui.get_node("stats_text"), txt)
+	elseif message_id == hash("show_win") then
+		local node = gui.get_node("win_text")
+		gui.set_enabled(node, true)
+		local rec = message.is_new and "\n★ 打破最佳紀錄！ ★" or ""
+		local title = message.is_last and string.format("全數通關！總步數：%d", message.steps) or string.format("恭喜過關！步數：%d", message.steps)
+		self.base_win_text = title .. rec
+
+		if message.ready then
+			local hint = message.is_last and "\n按任意鍵或點擊螢幕回到第一關" or "\n按任意鍵或點擊螢幕進入下一關"
+			gui.set_text(node, self.base_win_text .. hint)
+		else
+			local wait_hint = message.is_last and "\n（播放片尾曲中...）" or "\n（播放過關音效中...）"
+			gui.set_text(node, self.base_win_text .. wait_hint)
+		end
+	elseif message_id == hash("enable_advance_hint") then
+		local node = gui.get_node("win_text")
+		if self.base_win_text then
+			local hint = message.is_last and "\n按任意鍵或點擊螢幕回到第一關" or "\n按任意鍵或點擊螢幕進入下一關"
+			gui.set_text(node, self.base_win_text .. hint)
+		end
+	elseif message_id == hash("hide_win") then
+		gui.set_enabled(gui.get_node("win_text"), false)
+	end
+end
+
+
+function on_input(self, action_id, action)
+	if action_id == hash("touch") and action.pressed then
+		if gui.pick_node(gui.get_node("undo_btn"), action.x, action.y) then
+			msg.post("#script", "ui_undo")
+			return true
+		elseif gui.pick_node(gui.get_node("restart_btn"), action.x, action.y) then
+			msg.post("#script", "ui_restart")
+			return true
+		elseif gui.pick_node(gui.get_node("title_btn"), action.x, action.y) then
+			msg.post("main:/controller#script", "switch_to_title")
+			return true
+		end
+	end
+end

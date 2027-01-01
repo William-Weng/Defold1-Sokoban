@@ -1,0 +1,5 @@
+name: "game"
+instances {
+  id: "game_manager"
+  prototype: "/main/game.go"
+}

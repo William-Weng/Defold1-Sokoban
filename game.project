@@ -1,0 +1,23 @@
+[bootstrap]
+main_collection = /main/main.collectionc
+
+[script]
+shared_state = 1
+
+[display]
+width = 800
+height = 600
+
+[android]
+input_method = HiddenInputField
+
+[project]
+title = Defold Sokoban
+custom_resources = /assets/levels.txt
+
+[input]
+game_binding = /input/game.input_bindingc
+
+[sprite]
+max_count = 512
+

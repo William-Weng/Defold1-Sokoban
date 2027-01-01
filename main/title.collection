@@ -1,0 +1,5 @@
+name: "title"
+instances {
+  id: "title_ui"
+  prototype: "/main/title.go"
+}
