@@ -14,7 +14,7 @@ input_method = HiddenInputField
 [project]
 title = 倉庫番
 custom_resources = /assets/levels.txt
-version = 0.1.0
+version = 0.2.0
 minimum_log_level = 1
 dependencies = 
 
@@ -26,5 +26,7 @@ max_count = 512
 
 [osx]
 bundle_identifier = idv.williwm.defold1-sokoban
-bundle_version = 0.1.0
+bundle_name = 倉庫番
+bundle_version = 0.2.0
+app_icon = /assets/game.icns
 

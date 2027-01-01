@@ -2,7 +2,7 @@ local state = require("modules.game_state")
 
 local function play_all_clear_loop(self)
 	if not self.is_all_clear_looping then return end
-	sound.play("#all_clear_sound", nil, function(self)
+	sound.play("#ending_sound", nil, function(self)
 		if self.is_all_clear_looping then
 			play_all_clear_loop(self)
 		end
@@ -63,7 +63,7 @@ function on_message(self, message_id, message, sender)
 		sound.stop("#bgm_sound")
 		self.bgm_started = false
 		self.is_all_clear_looping = true
-		sound.play("#ending_sound", nil, function(self)
+		sound.play("#all_clear_sound", nil, function(self)
 			if self.is_all_clear_looping then
 				msg.post("game:/game_manager#script", "win_sound_finished", { is_last = true })
 				play_all_clear_loop(self)
