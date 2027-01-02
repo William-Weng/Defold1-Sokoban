@@ -30,3 +30,6 @@ bundle_name = 倉庫番
 bundle_version = 0.2.0
 app_icon = /assets/game.icns
 
+[html5]
+scale_mode = fit
+

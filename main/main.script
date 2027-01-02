@@ -15,6 +15,7 @@ function init(self)
 	self.bgm_started = false
 	self.is_all_clear_looping = false
 	self.current_proxy = "#title_proxy"
+	msg.post("@render:", "use_fixed_fit_projection", { near = -1, far = 1 })
 	msg.post(self.current_proxy, "load")
 end
 
